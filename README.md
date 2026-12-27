@@ -78,4 +78,4 @@ python app.py          :: 启动看板（--no-browser --port 8765 可指定）
 - 数据来源：三只松鼠股份有限公司《2025 年年度报告》（2026-04-29 披露，深圳证券交易所 / 巨潮资讯网公开文件），检索整理日期 2026-12-27。[年报全文 PDF](https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-04-29/48fc4825-988b-4bc0-b12d-cdf3d72a149a.PDF)
 - 本项目为个人学习型作品，基于公开年报数据的摘录、整理、计算与可视化，不包含任何内部数据，不代表三只松鼠股份有限公司观点，不构成投资建议。
 - 年报不披露 GMV、UV、转化率、客单价等店铺级指标，看板以营业收入作为运营结果代理指标，不编造数据；2024 年平台分销口径调整、分品类成本缺失等口径说明详见 `说明文档/项目说明.md`。
-- 第三方组件：Apache ECharts 5.5.1（Apache-2.0，许可头保留于 `代码文件/static/vendor/echarts.min.js`）。
+- 第三方组件：Apache ECharts 5.5.1（Apache-2.0，许可头保留于 `代码文件/static/vendor/echarts.min.js`，许可全文见 `代码文件/static/vendor/LICENSE`）。

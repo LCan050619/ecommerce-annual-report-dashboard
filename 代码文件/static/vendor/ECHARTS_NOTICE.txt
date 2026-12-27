@@ -1,3 +1,4 @@
 Apache ECharts 5.5.1 (Apache-2.0)
 Source: https://registry.npmmirror.com/echarts/5.5.1/files/dist/echarts.min.js
-License header retained in echarts.min.js
+License header retained in echarts.min.js; full license text in LICENSE (Apache License 2.0).
+Copyright: Apache ECharts contributors.
