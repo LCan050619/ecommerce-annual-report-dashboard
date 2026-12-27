@@ -42,12 +42,7 @@
     check: '<path d="m3 8.4 3.2 3.2L13 4.8"/>',
     copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.8c0-.7-.5-1.3-1.2-1.3H3.8c-.7 0-1.3.6-1.3 1.3v5.5c0 .7.6 1.2 1.3 1.2h1.7"/>',
     close: '<path d="m3.5 3.5 9 9M12.5 3.5l-9 9"/>',
-    lab: '<path d="M8 1.8 9.5 6.2 14 8l-4.5 1.8L8 14.2 6.5 9.8 2 8l4.5-1.8L8 1.8z"/><path d="M12.6 2.2v2.2M11.5 3.3h2.2"/>',
-    target: '<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2"/><path d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2"/>',
-    quiz: '<circle cx="8" cy="8" r="6"/><path d="M6.1 6.2a1.95 1.95 0 0 1 3.8.7c0 1.3-1.9 1.5-1.9 2.7"/><circle cx="8" cy="11.7" r=".5" fill="currentColor" stroke="none"/>',
-    cards: '<rect x="2.2" y="3.6" width="8" height="10" rx="1.4"/><path d="M5.4 2.4h6a1.4 1.4 0 0 1 1.4 1.4V11"/>',
-    route: '<path d="M3.6 2.5v11"/><path d="M3.6 3.6h8.6l-1.9 2.7 1.9 2.7H3.6"/>',
-    refresh: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.6V5.1h-2.5"/>'
+    link: '<path d="M6.6 9.4a2.7 2.7 0 0 0 3.8 0l2.1-2.1a2.7 2.7 0 0 0-3.8-3.8l-.9.9" /><path d="M9.4 6.6a2.7 2.7 0 0 0-3.8 0L3.5 8.7a2.7 2.7 0 0 0 3.8 3.8l.9-.9" />'
   };
 
   const state = {
@@ -317,20 +312,24 @@
   };
 
   /* ================= HTML 组件 ================= */
+  /* 联动属性：传 go（目标视图）+ focus（目标区块选择器）+ goLabel（定位说明）即可整卡点击跳转 */
+  const linkAttrs = (o) => o && o.go ? ' data-go="' + esc(o.go) + '"' + (o.focus ? ' data-focus="' + esc(o.focus) + '"' : "") + (o.goLabel ? ' data-go-label="' + esc(o.goLabel) + '"' : "") + ' role="button" tabindex="0"' : "";
   const kpi = (o) => {
     const badge = o.delta ? '<span class="kpi-delta ' + (o.deltaCls || "flat") + '">' + esc(o.delta) + "</span>" : "";
     const badge2 = o.delta2 ? '<span class="kpi-delta flat">' + esc(o.delta2) + "</span>" : "";
-    return '<div class="kpi ' + (o.accent || "") + '">' +
+    return '<div class="kpi ' + (o.accent || "") + (o.go ? " is-link" : "") + '"' + linkAttrs(o) + ">" +
       '<div class="kpi-top"><span class="kpi-label">' + esc(o.label) + "</span>" + (o.spark || "") + "</div>" +
       '<div class="kpi-value">' + esc(o.value) + (o.unit ? '<span class="kpi-unit">' + esc(o.unit) + "</span>" : "") + "</div>" +
       ((badge || badge2) ? '<div class="kpi-row">' + badge + badge2 + "</div>" : "") +
       (o.sub ? '<div class="kpi-sub">' + o.sub + "</div>" : "") +
-      (o.foot ? '<div class="kpi-foot">' + o.foot + "</div>" : "") + "</div>";
+      (o.foot ? '<div class="kpi-foot">' + o.foot + "</div>" : "") +
+      (o.go ? '<div class="kpi-go"><span>联动到：' + esc(o.goLabel || "关联分析") + "</span>" + icon("arrow") + "</div>" : "") + "</div>";
   };
-  const strip = (k, v, unit, s) => '<div class="strip"><div class="strip-k">' + esc(k) + '</div><div class="strip-v">' + esc(v) +
-    (unit ? "<small>" + esc(unit) + "</small>" : "") + '</div><div class="strip-s">' + esc(s || "") + "</div></div>";
-  const insight = (o) => '<div class="insight ' + (o.cls || "") + '"><div class="insight-head"><span class="insight-dot"></span><h4>' + esc(o.title) +
-    '</h4>' + (o.tag ? '<span class="tag">' + esc(o.tag) + "</span>" : "") + '</div><p>' + o.text + "</p></div>";
+  const strip = (k, v, unit, s, o) => '<div class="strip' + (o && o.go ? " is-link" : "") + '"' + linkAttrs(o) + '><div class="strip-k">' + esc(k) + '</div><div class="strip-v">' + esc(v) +
+    (unit ? "<small>" + esc(unit) + "</small>" : "") + '</div><div class="strip-s">' + esc(s || "") +
+    (o && o.go ? '<span class="strip-go">' + esc(o.goLabel || "查看") + icon("arrow") + "</span>" : "") + "</div></div>";
+  const insight = (o) => '<div class="insight ' + (o.cls || "") + (o.go ? " is-link" : "") + '"' + linkAttrs(o) + '><div class="insight-head"><span class="insight-dot"></span><h4>' + esc(o.title) +
+    '</h4>' + (o.tag ? '<span class="tag">' + esc(o.tag) + "</span>" : "") + (o.go ? '<span class="insight-go">' + esc(o.goLabel || "关联分析") + icon("arrow") + "</span>" : "") + '</div><p>' + o.text + "</p></div>";
   const chartCard = (o) => '<div class="card ' + (o.cls || "") + '"><div class="card-head"><div><h3>' + esc(o.title) + "</h3>" +
     (o.sub ? "<p>" + esc(o.sub) + "</p>" : "") + "</div>" + (o.right || "") + '</div><div class="chart" id="' + o.id + '" style="height:' + (o.height || 320) + 'px"></div>' +
     (o.note ? '<div class="chart-note">' + o.note + "</div>" : "") + "</div>";
@@ -465,7 +464,7 @@
     const cur = state.tab;
     disposeCharts();
     applyTheme(isDark() ? "light" : "dark");
-    if (cur) activate(cur, true);
+    if (cur) activate(cur, true, { quiet: true, keepBanner: true });
   };
 
   const buildShell = () => {
@@ -506,16 +505,24 @@
     $("btn-theme").addEventListener("click", toggleTheme);
 
     const panels = $("app-main");
-    let p = "";
+    let rail = "", p = "", prevGroup = null;
     const allItems = [];
-    config.nav.forEach((g) => g.items.forEach((it) => allItems.push(it)));
-    allItems.forEach((it) => {
+    config.nav.forEach((g) => g.items.forEach((it) => allItems.push(Object.assign({ group: g.group }, it))));
+    allItems.forEach((it, i) => {
+      if (i > 0 && prevGroup !== null && it.group !== prevGroup) rail += '<span class="rail-sep" aria-hidden="true"></span>';
+      prevGroup = it.group;
+      rail += '<button type="button" class="rail-item" role="tab" data-rail="' + it.id + '" title="' + esc(it.hint || it.label) + '">' + icon(it.icon) + "<span>" + esc(it.label) + "</span></button>";
       p += '<section class="panel" id="panel-' + it.id + '"><div class="view" id="view-' + it.id + '"></div></section>';
     });
-    panels.innerHTML = p;
+    panels.innerHTML = '<div class="view-rail-wrap"><div class="view-rail" id="view-rail" role="tablist" aria-label="视图快速切换">' + rail + "</div></div>" +
+      '<div class="link-banner" id="link-banner" role="status" aria-live="polite"></div>' + p;
 
     nav.querySelectorAll(".nav-item").forEach((b) => {
       b.addEventListener("click", () => { activate(b.getAttribute("data-tab")); closeSidebar(); });
+    });
+    $("view-rail").addEventListener("click", (e) => {
+      const b = e.target.closest ? e.target.closest(".rail-item") : null;
+      if (b) { activate(b.getAttribute("data-rail")); closeSidebar(); }
     });
     const mbtn = $("btn-menu");
     if (mbtn) mbtn.addEventListener("click", () => document.body.classList.toggle("side-open"));
@@ -530,15 +537,23 @@
     return out;
   };
 
-  const activate = (id, force) => {
+  const activate = (id, force, opts) => {
+    opts = opts || {};
     const items = navItems();
     const alias = (config.aliases || {})[id] || id;
     let tab = items.filter((t) => t.id === alias)[0];
     if (!tab) tab = items[0];
     const prev = state.tab;
     state.tab = tab.id;
-    document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tab.id));
+    document.querySelectorAll(".nav-item").forEach((b) => {
+      const on = b.getAttribute("data-tab") === tab.id;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    const el = $("view-" + tab.id);
+    if (el) stagger(el);
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab.id));
+    syncRail(tab.id);
     const crumb = $("crumb-current");
     if (crumb) crumb.textContent = tab.label;
     document.title = tab.label + " · " + config.title;
@@ -546,17 +561,158 @@
       try { history.replaceState(null, "", "?tab=" + tab.id + (window.location.hash || "")); } catch (e) { /* ignore */ }
       window.scrollTo({ top: 0, behavior: "auto" });
     }
-    const el = $("view-" + tab.id);
+    let fresh = false;
     if (!state.rendered[tab.id] || force) {
       try {
         config.views[tab.id](el, D);
         state.rendered[tab.id] = true;
+        appendLinks(el, tab.id);
+        stagger(el);
+        fresh = true;
       } catch (err) {
         el.innerHTML = '<div class="card err-card"><b>页面渲染出错：</b>' + esc(err && err.message ? err.message : err) + "</div>";
         console.error(err);
       }
     }
+    if (!opts.quiet && fresh) countUp(el);
+    if (opts.from) showLinkBanner(opts.from, opts.label || tab.label);
+    else if (!opts.keepBanner) hideLinkBanner();
+    if (opts.focus) focusTarget(opts.focus, tab.id);
     setTimeout(() => resizeCharts(), 70);
+    setTimeout(() => resizeCharts(), 380);
+  };
+
+  /* ================= 联动与交互（v3.1） ================= */
+  const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  const syncRail = (id) => {
+    const rail = $("view-rail");
+    if (!rail) return;
+    rail.querySelectorAll(".rail-item").forEach((b) => {
+      const on = b.getAttribute("data-rail") === id;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      if (on && b.scrollIntoView) {
+        try { b.scrollIntoView({ inline: "center", block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" }); } catch (e) { /* ignore */ }
+      }
+    });
+  };
+
+  const showLinkBanner = (fromId, label) => {
+    const el = $("link-banner");
+    if (!el) return;
+    const items = navItems();
+    const from = items.filter((t) => t.id === fromId)[0];
+    const to = items.filter((t) => t.id === state.tab)[0] || { label: state.tab };
+    el.innerHTML = '<span class="lb-ic">' + icon("link") + '</span><span class="lb-txt">已从 <b>「' + esc(from ? from.label : fromId) + "」</b> 联动到 <b>「" + esc(to.label) + "」</b>" +
+      (label ? " · 已定位：<b>" + esc(label) + "</b>" : "") + "</span>" +
+      '<span class="lb-act">' + (from ? '<button type="button" class="lb-btn" data-lb-back="' + esc(fromId) + '" data-go-label="返回上一视图">返回 ' + esc(from.label) + icon("arrow") + "</button>" : "") +
+      '<button type="button" class="lb-btn lb-close" data-lb-close="1" title="关闭联动提示" aria-label="关闭联动提示">' + icon("close") + "</button></span>";
+    el.classList.add("show");
+    el.querySelectorAll("[data-lb-back]").forEach((b) => b.addEventListener("click", () => activate(b.getAttribute("data-lb-back"))));
+    el.querySelectorAll("[data-lb-close]").forEach((b) => b.addEventListener("click", hideLinkBanner));
+  };
+  const hideLinkBanner = () => { const el = $("link-banner"); if (el) { el.classList.remove("show"); el.innerHTML = ""; } };
+
+  const focusTarget = (sel, tabId) => {
+    if (!sel) return;
+    const panel = $("panel-" + tabId);
+    if (!panel) return;
+    let node = null;
+    try { node = panel.querySelector(sel); } catch (e) { node = null; }
+    if (!node) return;
+    setTimeout(() => {
+      try { node.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }); } catch (e) { node.scrollIntoView(); }
+      node.classList.remove("focus-flash");
+      void node.offsetWidth;
+      node.classList.add("focus-flash");
+      setTimeout(() => node.classList.remove("focus-flash"), 3000);
+    }, 150);
+  };
+
+  /* 每个视图底部自动追加「关联视图」，由 config.links[视图] 配置 */
+  const appendLinks = (el, tabId) => {
+    const links = (config.links || {})[tabId];
+    if (!links || !links.length) return;
+    const items = navItems();
+    el.insertAdjacentHTML("beforeend",
+      '<section class="view-links" aria-label="关联视图">' +
+        '<div class="vl-head"><span class="vl-kicker">' + icon("link") + '继续追问 · 联动其他板块</span><h3>这一页看完了，下一步可以点开这些板块</h3></div>' +
+        '<div class="vl-grid">' + links.map((lk) => {
+          const t = items.filter((x) => x.id === lk.to)[0] || { label: lk.to, group: "视图" };
+          return '<button type="button" class="view-link" data-go="' + esc(lk.to) + '"' + (lk.focus ? ' data-focus="' + esc(lk.focus) + '"' : "") + ' data-go-label="' + esc(lk.label || lk.why || t.label) + '">' +
+            '<span class="vl-top"><em class="vl-group">' + esc(lk.group || t.group || "视图") + "</em>" + icon("arrow") + "</span>" +
+            '<b class="vl-to">' + esc(t.label) + "</b>" +
+            '<span class="vl-why">' + esc(lk.why || "") + "</span></button>";
+        }).join("") + "</div></section>");
+  };
+
+  /* 子区块依次入场：给 .view 的直接子元素排入场序号 */
+  const stagger = (el) => {
+    if (!el) return;
+    Array.prototype.forEach.call(el.children, (ch, i) => { ch.style.setProperty("--i", Math.min(i, 12)); });
+  };
+
+  /* 数字滚动（KPI / 指标条）：首次渲染时从 0 滚到目标值 */
+  const countUp = (el) => {
+    if (!el || !window.requestAnimationFrame || reduceMotion()) return;
+    el.querySelectorAll(".kpi-value, .strip-v").forEach((node) => {
+      if (node.getAttribute("data-cu") === "1") return;
+      const tn = Array.prototype.filter.call(node.childNodes, (n) => n.nodeType === 3 && /\d/.test(n.nodeValue || ""))[0];
+      if (!tn) return;
+      const raw = tn.nodeValue;
+      const m = raw.match(/-?[\d,]+(?:\.\d+)?/);
+      if (!m) return;
+      const txt = m[0], target = parseFloat(txt.replace(/,/g, ""));
+      if (!isFinite(target) || Math.abs(target) < 1) return;
+      const dec = (txt.split(".")[1] || "").length, comma = txt.indexOf(",") >= 0;
+      const pre = raw.slice(0, m.index), post = raw.slice(m.index + txt.length);
+      const fmt = (v) => { let x = v.toFixed(dec); if (comma) x = Number(x).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); return pre + x + post; };
+      node.setAttribute("data-cu", "1");
+      const t0 = performance.now(), dur = 640;
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        tn.nodeValue = fmt(target * e);
+        if (p < 1) requestAnimationFrame(tick); else tn.nodeValue = raw;
+      };
+      tn.nodeValue = fmt(0);
+      requestAnimationFrame(tick);
+    });
+  };
+
+  /* 全局点击联动（所有 [data-go] 元素）与键盘可达性 */
+  const onGlobalClick = (e) => {
+    const goEl = e.target.closest ? e.target.closest("[data-go]") : null;
+    if (!goEl) return;
+    const tab = goEl.getAttribute("data-go");
+    const alias = (config.aliases || {})[tab] || tab;
+    if (!config.views[alias] && !(config.views || {})[alias]) return;
+    e.preventDefault();
+    activate(tab, false, { focus: goEl.getAttribute("data-focus"), label: goEl.getAttribute("data-go-label"), from: state.tab });
+  };
+  const onGlobalKey = (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const goEl = t.closest("[data-go][role='button'], .view-link");
+    if (goEl && goEl === t) { e.preventDefault(); goEl.click(); }
+  };
+  /* 点击水波纹：给按钮类元素一个按下的触点反馈 */
+  const RIP_SEL = ".btn,.hero-btn,.link-btn,.rail-item,.kpi.is-link,.strip.is-link,.insight.is-link,.view-link,.icon-btn,.cmd-btn,.side-btn,.palette-item,.chip,.alert[data-go],.verdict[data-go],.sql-copy,.sql-toggle,.sql-csv,.lb-btn,.hero-chip[data-go]";
+  const onRipple = (e) => {
+    if (e.button !== 0 || reduceMotion()) return;
+    const host = e.target.closest ? e.target.closest(RIP_SEL) : null;
+    if (!host || host.disabled) return;
+    host.classList.add("rip");
+    const r = host.getBoundingClientRect();
+    const size = Math.max(r.width, r.height) * 1.08;
+    const sp = document.createElement("span");
+    sp.className = "ripple";
+    sp.style.width = sp.style.height = size + "px";
+    sp.style.left = (e.clientX - r.left - size / 2) + "px";
+    sp.style.top = (e.clientY - r.top - size / 2) + "px";
+    host.appendChild(sp);
+    setTimeout(() => { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 660);
   };
 
   const resizeCharts = () => {
@@ -635,343 +791,15 @@
   };
 
   /* ================= 数据加载与启动 ================= */
-  /* =====================================================================
-     互动实验室（共享内核）：决策闯关 / 快问快答 / 追问闪卡 / 演示路线
-     配置由各看板 app.js 传入（D.lab(el, cfg)），互动进度保存在 localStorage。
-     ===================================================================== */
-  const renderLab = (el, cfg) => {
-    const storeKey = "dash_lab_v1_" + (cfg.key || "general");
-    let prog = {};
-    try { prog = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { prog = {}; }
-    prog.stars = prog.stars || {};
-    prog.cards = prog.cards || {};
-    prog.route = prog.route || {};
-    if (typeof prog.quizBest !== "number") prog.quizBest = -1;
-    const saveProg = () => { try { localStorage.setItem(storeKey, JSON.stringify(prog)); } catch (e) { /* ignore */ } };
-
-    const sim = cfg.sim;
-    const tasks = sim.tasks;
-    const sg = (v, d, unit) => (v > 0 ? "+" : (v < 0 ? "−" : "")) + Math.abs(v).toFixed(d === undefined ? 2 : d) + (unit || "");
-    const starStr = (n, max) => { let s = ""; for (let i = 0; i < max; i++) s += i < n ? "★" : "☆"; return s; };
-    const fmtSl = (def, v) => {
-      const unit = def.unit || "";
-      const d = def.digits === undefined ? 1 : def.digits;
-      if (def.fmt === "abs") return Number(v).toFixed(d) + unit;
-      return sg(Number(v), d, unit);
-    };
-    const blockHead = (m, right) =>
-      '<div class="lab-head"><div><span class="lab-kicker">' + esc(m.kicker) + "</span><h3>" + m.title + "</h3><p>" + m.desc + "</p></div>" +
-      (right ? '<div class="lab-head-side">' + right + "</div>" : "") + "</div>";
-
-    const jump = cfg.modules.map((m) => '<button type="button" data-jump="lab-' + m.k + '">' + icon(m.icon) + esc(m.short) + "</button>").join("");
-    el.innerHTML =
-      '<section class="lab-hero">' +
-        '<div class="lab-eyebrow"><span class="dot"></span>' + esc(cfg.hero.eyebrow) + "</div>" +
-        "<h2>" + cfg.hero.title + "</h2>" +
-        '<p class="lab-hero-sub">' + cfg.hero.sub + "</p>" +
-        '<div class="lab-jump">' + jump + "</div>" +
-        '<div class="lab-summary" id="lab-sum"></div>' +
-      "</section>" +
-
-      '<section class="lab-block" id="lab-game">' +
-        blockHead(cfg.modules[0], '<span class="lab-best" id="lab-game-best"></span>') +
-        '<div class="card lab-card">' +
-          '<div class="lab-tabs" id="lab-tabs"></div>' +
-          '<div id="lab-task-head"></div>' +
-          '<div class="sim-grid lab-grid">' +
-            '<div class="sim-panel" id="lab-sliders"></div>' +
-            '<div class="lab-side">' +
-              '<div class="lab-live" id="lab-live"></div>' +
-              '<div class="sim-kpis lab-kpis" id="lab-kpis"></div>' +
-              '<div class="lab-actions">' +
-                '<button type="button" class="btn btn-on" id="lab-submit">' + icon("check") + "提交决策 · 立即评判</button>" +
-                '<button type="button" class="btn" id="lab-reset">' + icon("refresh") + "重置本关</button>" +
-                '<button type="button" class="btn btn-ghost" id="lab-next">下一关 →</button>' +
-              "</div>" +
-              '<div id="lab-verdict"></div>' +
-            "</div>" +
-          "</div>" +
-          '<div class="sim-note" id="lab-note"></div>' +
-        "</div>" +
-      "</section>" +
-
-      '<section class="lab-block" id="lab-quiz">' +
-        blockHead(cfg.modules[1], '<span class="lab-best" id="lab-quiz-best"></span>') +
-        '<div class="card lab-card" id="lab-quiz-body"></div>' +
-      "</section>" +
-
-      '<section class="lab-block" id="lab-cards">' +
-        blockHead(cfg.modules[2], '<span class="lab-best" id="lab-cards-best"></span>') +
-        '<div class="lab-cards-bar"><div class="lab-chips" id="lab-card-chips"></div>' +
-        '<button type="button" class="btn btn-xs btn-ghost" id="lab-shuffle">' + icon("refresh") + "打乱顺序</button></div>" +
-        '<div class="lab-cards-grid" id="lab-cards-grid"></div>' +
-      "</section>" +
-
-      '<section class="lab-block" id="lab-route">' +
-        blockHead(cfg.modules[3], '<span class="lab-best" id="lab-route-best"></span>') +
-        '<div class="card lab-card">' +
-          '<div class="lab-route-top"><div class="lab-route-bar"><i id="lab-route-fill"></i></div><span id="lab-route-txt"></span></div>' +
-          '<div class="lab-route-list" id="lab-route-list"></div>' +
-          '<div class="lab-route-note">演示小技巧：每一步点“前往视图”当场打开对应页面，讲完回来点“标记完成”。</div>' +
-        "</div>" +
-      "</section>" +
-      '<div class="lab-foot"><span>互动进度只保存在本机浏览器（localStorage），换设备或清缓存不会同步。</span>' +
-      '<button type="button" class="btn btn-xs btn-ghost" id="lab-clear">' + icon("refresh") + "清空本页进度</button></div>";
-
-    const q = (sel) => el.querySelector(sel);
-    const qa = (sel) => Array.prototype.slice.call(el.querySelectorAll(sel));
-
-    // ---------- 总体进度 ----------
-    const paintSummary = () => {
-      const starsGot = tasks.reduce((s, t) => s + (prog.stars[t.id] || 0), 0);
-      const starsMax = tasks.length * 3;
-      const nCards = cfg.cards.items.length;
-      const doneCards = cfg.cards.items.filter((_, i) => prog.cards[i]).length;
-      const nRoute = cfg.route.length;
-      const doneRoute = cfg.route.filter((r) => prog.route[r.tab]).length;
-      const quizTxt = prog.quizBest >= 0 ? prog.quizBest + "/" + cfg.quiz.questions.length : "未挑战";
-      const quizPct = prog.quizBest >= 0 ? prog.quizBest / cfg.quiz.questions.length * 100 : 0;
-      const items = [
-        ["闯关星数", starsGot + "/" + starsMax, starsGot / starsMax * 100],
-        ["快问快答最佳", quizTxt, quizPct],
-        ["闪卡已掌握", doneCards + "/" + nCards, doneCards / nCards * 100],
-        ["演示路线", doneRoute + "/" + nRoute, doneRoute / nRoute * 100]
-      ];
-      q("#lab-sum").innerHTML = items.map((it) =>
-        '<div class="lab-sum-item"><span class="k">' + it[0] + '</span><b>' + it[1] + '</b><i class="bar"><u style="width:' + Math.min(100, it[2]).toFixed(0) + '%"></u></i></div>').join("");
-      q("#lab-game-best").textContent = "已获星 " + starsGot + " / " + starsMax;
-      q("#lab-quiz-best").textContent = prog.quizBest >= 0 ? "最佳 " + prog.quizBest + " / " + cfg.quiz.questions.length : "尚未挑战";
-      q("#lab-cards-best").textContent = "已掌握 " + doneCards + " / " + nCards;
-      q("#lab-route-best").textContent = "已完成 " + doneRoute + " / " + nRoute;
-    };
-
-    // ---------- 模块 01 · 决策闯关 ----------
-    let tIdx = 0, tState = {};
-    const resetTState = () => { sim.sliders.forEach((s) => { tState[s.key] = 0; }); };
-
-    const drawTabs = () => {
-      q("#lab-tabs").innerHTML = tasks.map((t, i) => {
-        const st = prog.stars[t.id] || 0;
-        return '<button type="button" class="lab-tab' + (i === tIdx ? " active" : "") + '" data-ti="' + i + '"><span class="no">' + esc(t.no) + "</span>" + esc(t.name) + '<em class="st">' + (st ? starStr(st, 3) : "未通关") + "</em></button>";
-      }).join("");
-      qa("#lab-tabs .lab-tab").forEach((b) => b.addEventListener("click", () => setTask(Number(b.getAttribute("data-ti")))));
-    };
-
-    const drawTaskHead = () => {
-      const t = tasks[tIdx];
-      q("#lab-task-head").innerHTML = '<div class="lab-scene"><span class="lab-tag">' + esc(t.no) + " · " + esc(t.name) + '</span><p>' + t.scene + "</p>" +
-        '<div class="lab-rules">' + t.rules.map((r) => '<span class="lab-rule' + (r.kind === "goal" ? " goal" : "") + '"><i>' + (r.kind === "goal" ? "目标" : "约束") + "</i>" + r.label + "</span>").join("") + "</div></div>";
-    };
-
-    const drawSliders = () => {
-      q("#lab-sliders").innerHTML = sim.sliders.map((s) =>
-        '<div class="sim-row"><div class="sim-label">' + s.label + "<small>" + s.sub + '</small></div><input type="range" id="lab-sl-' + s.key + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + tState[s.key] + '" aria-label="' + esc(s.label) + '"/><div class="sim-val" id="lab-sl-' + s.key + '-v"></div></div>').join("") +
-        '<div class="sim-actions"><button type="button" class="btn btn-xs" data-preset="base">回到 2025 基准</button></div>';
-      sim.sliders.forEach((s) => {
-        const inp = q("#lab-sl-" + s.key);
-        inp.addEventListener("input", () => {
-          tState[s.key] = Number(inp.value);
-          q("#lab-verdict").innerHTML = "";
-          updateLive();
-        });
-      });
-      qa("#lab-sliders [data-preset]").forEach((b) => b.addEventListener("click", () => { resetTState(); drawSliders(); q("#lab-verdict").innerHTML = ""; updateLive(); }));
-    };
-
-    function updateLive() {
-      const res = sim.model(tState);
-      sim.sliders.forEach((s) => { q("#lab-sl-" + s.key + "-v").innerHTML = esc(fmtSl(s, tState[s.key])); });
-      const t = tasks[tIdx];
-      const rows = t.rules.map((r) => { const ok = !!r.test(res, tState); return { ok: ok, label: r.label, live: r.live(res, tState) }; });
-      const allOk = rows.every((r) => r.ok);
-      q("#lab-live").innerHTML = '<div class="lab-live-head"><span>实时预判（未提交）</span><b class="' + (allOk ? "ok" : "bad") + '">' + (allOk ? "全部达成 · 可以提交" : "还有条件未达成") + "</b></div>" +
-        rows.map((r) => '<div class="lab-live-row ' + (r.ok ? "ok" : "bad") + '"><span class="ic">' + (r.ok ? "✓" : "!") + '</span><span class="lb">' + r.label + "</span><b>" + r.live + "</b></div>").join("");
-      q("#lab-kpis").innerHTML = sim.kpis.map((kf) =>
-        '<div class="sim-res' + (kf.hero ? " hero-res" : "") + '"><div class="rk">' + kf.label + '</div><div class="rv">' + kf.value(res) + (kf.unit ? "<small>" + kf.unit + "</small>" : "") + '</div><div class="rd">' + kf.sub(res) + "</div></div>").join("");
-    }
-
-    function setTask(i) {
-      tIdx = (i + tasks.length) % tasks.length;
-      resetTState();
-      q("#lab-verdict").innerHTML = "";
-      drawTabs();
-      drawTaskHead();
-      drawSliders();
-      q("#lab-note").innerHTML = sim.note;
-      updateLive();
-    }
-
-    q("#lab-submit").addEventListener("click", () => {
-      const t = tasks[tIdx];
-      const res = sim.model(tState);
-      const out = t.evaluate(res, tState);
-      const prev = prog.stars[t.id] || 0;
-      if (out.stars > prev) {
-        prog.stars[t.id] = out.stars;
-        saveProg();
-        paintSummary();
-        drawTabs();
-        toast("已记录：" + t.name + " " + starStr(out.stars, 3));
-      }
-      q("#lab-verdict").innerHTML = '<div class="lab-vcard ' + (out.pass ? "pass" : "fail") + '">' +
-        '<div class="lv-top"><div><span class="lv-k">' + (out.pass ? "决策通过 ✓" : "未达成目标") + "</span><h4>" + out.title + '</h4></div><div class="lv-stars" title="评价">' + starStr(out.stars, 3) + "</div></div>" +
-        '<div class="lv-lines">' + out.lines.map((x) => "<p>" + x + "</p>").join("") + "</div>" +
-        '<div class="lv-foot">' + (out.pass ? "星级取历史最高；换一组杠杆再做一遍，试试用更小的代价达标。" : "调整滑块后再次提交。提示：" + esc(t.hint || "先满足全部约束，再冲目标。")) + "</div></div>";
-    });
-    q("#lab-reset").addEventListener("click", () => { resetTState(); drawSliders(); q("#lab-verdict").innerHTML = ""; updateLive(); toast("已重置本关滑块"); });
-    q("#lab-next").addEventListener("click", () => setTask(tIdx + 1));
-
-    // ---------- 模块 02 · 快问快答 ----------
-    const QZ = cfg.quiz.questions;
-    let qz = { i: 0, score: 0, locked: false, picks: [], done: false };
-    const qzReset = () => { qz = { i: 0, score: 0, locked: false, picks: [], done: false }; drawQuiz(); };
-
-    function drawQuiz() {
-      const box = q("#lab-quiz-body");
-      if (qz.done) {
-        const total = QZ.length, sc = qz.score, rate = sc / total;
-        const level = rate >= 0.875 ? "数据熟手 · 可以直接上场" : (rate >= 0.625 ? "基础扎实 · 再补两张闪卡" : "先回第 03 章翻一遍数据卡");
-        const wrong = QZ.map((x, i) => ({ x: x, i: i, pick: qz.picks[i] })).filter((o) => o.pick !== o.x.a);
-        box.innerHTML = '<div class="lab-quiz-result"><div class="lab-qr-left"><span class="lab-kicker">挑战完成</span><div class="lab-score-big">' + sc + "<small> / " + total + ' 题</small></div><div class="lab-qr-level">' + level + "</div>" +
-          '<div class="lab-qr-btns"><button type="button" class="btn btn-on" id="lab-qz-again">' + icon("refresh") + '再答一次</button><button type="button" class="btn btn-ghost" id="lab-qz-cards">去练追问闪卡 →</button></div></div>' +
-          '<div class="lab-qr-right"><div class="lab-qr-sub">' + (wrong.length ? "错题回顾（" + wrong.length + " 题）" : "全部答对，没有错题。") + "</div>" +
-          (wrong.length ? wrong.map((o) => '<div class="lab-review-item"><p class="rq">' + (o.i + 1) + ". " + o.x.q + '</p><p class="ra"><b>正确答案：' + String.fromCharCode(65 + o.x.a) + ". " + o.x.opts[o.x.a] + "</b>　你的选择：" + (o.pick >= 0 ? String.fromCharCode(65 + o.pick) : "未作答") + '</p><p class="rw">' + o.x.why + "</p></div>").join("") : "") +
-          "</div></div>";
-        q("#lab-qz-again").addEventListener("click", qzReset);
-        q("#lab-qz-cards").addEventListener("click", () => q("#lab-cards").scrollIntoView({ behavior: "smooth", block: "start" }));
-        return;
-      }
-      const x = QZ[qz.i];
-      box.innerHTML = '<div class="lab-qz-top"><span class="lab-qz-prog">第 <b>' + (qz.i + 1) + "</b> / " + QZ.length + ' 题</span><span class="lab-qz-sc">已答对 <b>' + qz.score + "</b> 题</span></div>" +
-        '<div class="lab-qz-bar"><i style="width:' + (qz.i / QZ.length * 100).toFixed(0) + '%"></i></div>' +
-        '<h4 class="lab-q">' + x.q + "</h4>" +
-        '<div class="lab-opts">' + x.opts.map((o, k) => '<button type="button" class="lab-opt" data-k="' + k + '"><i>' + String.fromCharCode(65 + k) + "</i><span>" + o + "</span></button>").join("") + "</div>" +
-        '<div id="lab-why"></div>';
-      qa("#lab-quiz-body .lab-opt").forEach((b) => b.addEventListener("click", () => pickOpt(Number(b.getAttribute("data-k")))));
-    }
-
-    function pickOpt(k) {
-      if (qz.locked) return;
-      qz.locked = true;
-      const x = QZ[qz.i];
-      const ok = k === x.a;
-      if (ok) qz.score++;
-      qz.picks[qz.i] = k;
-      const scEl = q("#lab-quiz-body .lab-qz-sc b");
-      if (scEl) scEl.textContent = qz.score;
-      qa("#lab-quiz-body .lab-opt").forEach((b) => {
-        const bi = Number(b.getAttribute("data-k"));
-        if (bi === x.a) b.classList.add("good");
-        else if (bi === k) b.classList.add("bad");
-        else b.classList.add("dim");
-      });
-      const last = qz.i === QZ.length - 1;
-      q("#lab-why").innerHTML = '<div class="lab-why-in ' + (ok ? "ok" : "bad") + '"><b>' + (ok ? "回答正确 ✓" : "答错了：正确答案是 " + String.fromCharCode(65 + x.a) + " 项") + "</b><p>" + x.why + '</p><button type="button" class="btn btn-on btn-xs" id="lab-qz-next">' + (last ? "查看成绩 →" : "下一题 →") + "</button></div>";
-      q("#lab-qz-next").addEventListener("click", () => {
-        if (last) {
-          qz.done = true;
-          if (qz.score > prog.quizBest) { prog.quizBest = qz.score; saveProg(); }
-          paintSummary();
-          drawQuiz();
-        } else { qz.i++; qz.locked = false; drawQuiz(); }
-      });
-    }
-
-    // ---------- 模块 03 · 追问闪卡 ----------
-    const CARD_ITEMS = cfg.cards.items;
-    let cardOrder = CARD_ITEMS.map((_, i) => i);
-    let cardFilter = "all";
-    const masteredCount = () => CARD_ITEMS.filter((_, i) => prog.cards[i]).length;
-
-    function drawCards() {
-      const done = masteredCount();
-      const counts = { all: CARD_ITEMS.length, todo: CARD_ITEMS.length - done, done: done };
-      const names = { all: "全部", todo: "未掌握", done: "已掌握" };
-      q("#lab-card-chips").innerHTML = ["all", "todo", "done"].map((k) => '<button type="button" class="chip plain lab-chip' + (cardFilter === k ? " on" : "") + '" data-f="' + k + '">' + names[k] + " " + counts[k] + "</button>").join("") +
-        (done === CARD_ITEMS.length && CARD_ITEMS.length ? '<span class="lab-all-done">' + icon("check") + " 全部掌握，可以上场了</span>" : "");
-      qa("#lab-card-chips .lab-chip").forEach((b) => b.addEventListener("click", () => { cardFilter = b.getAttribute("data-f"); drawCards(); }));
-      const list = cardOrder.filter((i) => cardFilter === "all" ? true : (cardFilter === "done" ? !!prog.cards[i] : !prog.cards[i]));
-      q("#lab-cards-grid").innerHTML = list.length ? list.map((i) => {
-        const c = CARD_ITEMS[i], isDone = !!prog.cards[i];
-        return '<article class="lab-flash' + (isDone ? " done" : "") + '" data-idx="' + i + '">' +
-          '<button type="button" class="lab-flash-head" aria-expanded="false"><span class="lab-flash-tag">' + esc(c.tag || "追问") + '</span><span class="lab-flash-q">' + c.q + '</span><span class="lab-flash-state">' + (isDone ? "✓ 已掌握" : "点击看答法") + "</span></button>" +
-          '<div class="lab-flash-body"><div class="lab-flash-a">' + c.a + "</div>" + (c.tip ? '<div class="lab-flash-tip"><b>口径提醒</b>' + c.tip + "</div>" : "") +
-          '<div class="lab-flash-btns"><button type="button" class="btn btn-xs btn-on" data-mark="1" data-idx="' + i + '">' + icon("check") + ' 会了</button><button type="button" class="btn btn-xs" data-mark="0" data-idx="' + i + '">再练</button></div></div></article>';
-      }).join("") : '<div class="card lab-empty">这个筛选下没有卡片了，切回“全部”继续。</div>';
-      qa("#lab-cards-grid .lab-flash-head").forEach((b) => b.addEventListener("click", () => {
-        const art = b.parentElement;
-        const open = art.classList.toggle("open");
-        b.setAttribute("aria-expanded", open ? "true" : "false");
-      }));
-      qa("#lab-cards-grid [data-mark]").forEach((b) => b.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const i = Number(b.getAttribute("data-idx"));
-        const v = b.getAttribute("data-mark") === "1";
-        if (v) prog.cards[i] = 1; else delete prog.cards[i];
-        saveProg();
-        paintSummary();
-        drawCards();
-        toast(v ? "已标记：会了" : "已放回：再练");
-      }));
-    }
-    q("#lab-shuffle").addEventListener("click", () => {
-      for (let i = cardOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = cardOrder[i]; cardOrder[i] = cardOrder[j]; cardOrder[j] = tmp; }
-      drawCards();
-      toast("已打乱闪卡顺序");
-    });
-
-    // ---------- 模块 04 · 演示路线 ----------
-    function drawRoute() {
-      const n = cfg.route.length, done = cfg.route.filter((r) => prog.route[r.tab]).length;
-      q("#lab-route-fill").style.width = (n ? done / n * 100 : 0).toFixed(0) + "%";
-      q("#lab-route-txt").textContent = "已完成 " + done + " / " + n;
-      q("#lab-route-list").innerHTML = cfg.route.map((r, i) => {
-        const on = !!prog.route[r.tab];
-        return '<div class="lab-route-item' + (on ? " done" : "") + '"><span class="lab-route-no">' + (on ? "✓" : (i + 1)) + '</span><div class="lab-route-main"><div class="lab-route-name">' + esc(r.name) + " <em>" + esc(r.view || "") + "</em></div><p>" + r.what + '</p><p class="lab-route-say">讲这一页：' + r.say + '</p></div><div class="lab-route-act"><button type="button" class="btn btn-xs btn-on" data-go="' + r.tab + '">前往视图 →</button><button type="button" class="btn btn-xs' + (on ? " btn-on" : "") + '" data-rd="' + r.tab + '">' + (on ? "✓ 已完成" : "标记完成") + "</button></div></div>";
-      }).join("");
-      qa("#lab-route-list [data-go]").forEach((b) => b.addEventListener("click", () => { activate(b.getAttribute("data-go")); }));
-      qa("#lab-route-list [data-rd]").forEach((b) => b.addEventListener("click", () => {
-        const k = b.getAttribute("data-rd");
-        if (prog.route[k]) delete prog.route[k]; else prog.route[k] = 1;
-        saveProg();
-        paintSummary();
-        drawRoute();
-      }));
-    }
-
-    // ---------- 跳转 / 清空 ----------
-    qa(".lab-jump [data-jump]").forEach((b) => b.addEventListener("click", () => {
-      const target = q("#" + b.getAttribute("data-jump"));
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    }));
-    q("#lab-clear").addEventListener("click", () => {
-      prog = { stars: {}, quizBest: -1, cards: {}, route: {} };
-      saveProg();
-      setTask(0);
-      qzReset();
-      drawCards();
-      drawRoute();
-      paintSummary();
-      toast("已清空本页互动进度");
-    });
-
-    paintSummary();
-    setTask(0);
-    drawQuiz();
-    drawCards();
-    drawRoute();
-  };
-
   const D = {
     get state() { return state; },
     get config() { return config; },
     pal, isDark, esc, num, f0, f1, f2, pct, signed, deltaCls, fmtCell, icon, objs, one,
     tooltip, legend, grid, catAxis, valAxis, draw, gradient, hGradient, spark,
     waterfallOption, donutOption, kpi, strip, insight, chartCard, sectionHead,
-    renderTable, downloadCSV, copyText, toast, go: (id) => activate(id), toggleTheme, lab: renderLab
+    renderTable, downloadCSV, copyText, toast, go: (id, opts) => activate(id, false, opts), toggleTheme
   };
   window.Dash = D;
-
   const renderDataMeta = () => {
     const st = state.data.meta.stats || {};
     const el = $("meta-statement");
@@ -1015,6 +843,9 @@
     });
     let rtm = null;
     window.addEventListener("resize", () => { clearTimeout(rtm); rtm = setTimeout(resizeCharts, 140); });
+    document.addEventListener("click", onGlobalClick);
+    document.addEventListener("keydown", onGlobalKey);
+    document.addEventListener("pointerdown", onRipple);
 
     const dataUrl = config.dataUrl || "data/site_data.json";
     fetch(dataUrl, { cache: "no-store" }).then((r) => {
@@ -1028,8 +859,9 @@
       state.q = {};
       (data.queries || []).forEach((qq) => { state.q[qq.id] = qq; });
       renderDataMeta();
-      const wanted = new URLSearchParams(window.location.search).get("tab") || config.defaultTab || navItems()[0].id;
-      activate(wanted);
+      const sp = new URLSearchParams(window.location.search);
+      const wanted = sp.get("tab") || config.defaultTab || navItems()[0].id;
+      activate(wanted, false, sp.get("focus") ? { focus: "#" + sp.get("focus").replace(/^#/, "") } : null);
       if (window.location.hash) {
         const anchor = document.getElementById(window.location.hash.slice(1));
         if (anchor) setTimeout(() => anchor.scrollIntoView(), 260);
