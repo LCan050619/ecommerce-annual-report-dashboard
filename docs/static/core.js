@@ -41,7 +41,13 @@
     menu: '<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>',
     check: '<path d="m3 8.4 3.2 3.2L13 4.8"/>',
     copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.8c0-.7-.5-1.3-1.2-1.3H3.8c-.7 0-1.3.6-1.3 1.3v5.5c0 .7.6 1.2 1.3 1.2h1.7"/>',
-    close: '<path d="m3.5 3.5 9 9M12.5 3.5l-9 9"/>'
+    close: '<path d="m3.5 3.5 9 9M12.5 3.5l-9 9"/>',
+    lab: '<path d="M8 1.8 9.5 6.2 14 8l-4.5 1.8L8 14.2 6.5 9.8 2 8l4.5-1.8L8 1.8z"/><path d="M12.6 2.2v2.2M11.5 3.3h2.2"/>',
+    target: '<circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="2"/><path d="M8 1.2v2M8 12.8v2M1.2 8h2M12.8 8h2"/>',
+    quiz: '<circle cx="8" cy="8" r="6"/><path d="M6.1 6.2a1.95 1.95 0 0 1 3.8.7c0 1.3-1.9 1.5-1.9 2.7"/><circle cx="8" cy="11.7" r=".5" fill="currentColor" stroke="none"/>',
+    cards: '<rect x="2.2" y="3.6" width="8" height="10" rx="1.4"/><path d="M5.4 2.4h6a1.4 1.4 0 0 1 1.4 1.4V11"/>',
+    route: '<path d="M3.6 2.5v11"/><path d="M3.6 3.6h8.6l-1.9 2.7 1.9 2.7H3.6"/>',
+    refresh: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.6V5.1h-2.5"/>'
   };
 
   const state = {
@@ -629,13 +635,340 @@
   };
 
   /* ================= 数据加载与启动 ================= */
+  /* =====================================================================
+     互动实验室（共享内核）：决策闯关 / 快问快答 / 追问闪卡 / 演示路线
+     配置由各看板 app.js 传入（D.lab(el, cfg)），互动进度保存在 localStorage。
+     ===================================================================== */
+  const renderLab = (el, cfg) => {
+    const storeKey = "dash_lab_v1_" + (cfg.key || "general");
+    let prog = {};
+    try { prog = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { prog = {}; }
+    prog.stars = prog.stars || {};
+    prog.cards = prog.cards || {};
+    prog.route = prog.route || {};
+    if (typeof prog.quizBest !== "number") prog.quizBest = -1;
+    const saveProg = () => { try { localStorage.setItem(storeKey, JSON.stringify(prog)); } catch (e) { /* ignore */ } };
+
+    const sim = cfg.sim;
+    const tasks = sim.tasks;
+    const sg = (v, d, unit) => (v > 0 ? "+" : (v < 0 ? "−" : "")) + Math.abs(v).toFixed(d === undefined ? 2 : d) + (unit || "");
+    const starStr = (n, max) => { let s = ""; for (let i = 0; i < max; i++) s += i < n ? "★" : "☆"; return s; };
+    const fmtSl = (def, v) => {
+      const unit = def.unit || "";
+      const d = def.digits === undefined ? 1 : def.digits;
+      if (def.fmt === "abs") return Number(v).toFixed(d) + unit;
+      return sg(Number(v), d, unit);
+    };
+    const blockHead = (m, right) =>
+      '<div class="lab-head"><div><span class="lab-kicker">' + esc(m.kicker) + "</span><h3>" + m.title + "</h3><p>" + m.desc + "</p></div>" +
+      (right ? '<div class="lab-head-side">' + right + "</div>" : "") + "</div>";
+
+    const jump = cfg.modules.map((m) => '<button type="button" data-jump="lab-' + m.k + '">' + icon(m.icon) + esc(m.short) + "</button>").join("");
+    el.innerHTML =
+      '<section class="lab-hero">' +
+        '<div class="lab-eyebrow"><span class="dot"></span>' + esc(cfg.hero.eyebrow) + "</div>" +
+        "<h2>" + cfg.hero.title + "</h2>" +
+        '<p class="lab-hero-sub">' + cfg.hero.sub + "</p>" +
+        '<div class="lab-jump">' + jump + "</div>" +
+        '<div class="lab-summary" id="lab-sum"></div>' +
+      "</section>" +
+
+      '<section class="lab-block" id="lab-game">' +
+        blockHead(cfg.modules[0], '<span class="lab-best" id="lab-game-best"></span>') +
+        '<div class="card lab-card">' +
+          '<div class="lab-tabs" id="lab-tabs"></div>' +
+          '<div id="lab-task-head"></div>' +
+          '<div class="sim-grid lab-grid">' +
+            '<div class="sim-panel" id="lab-sliders"></div>' +
+            '<div class="lab-side">' +
+              '<div class="lab-live" id="lab-live"></div>' +
+              '<div class="sim-kpis lab-kpis" id="lab-kpis"></div>' +
+              '<div class="lab-actions">' +
+                '<button type="button" class="btn btn-on" id="lab-submit">' + icon("check") + "提交决策 · 立即评判</button>" +
+                '<button type="button" class="btn" id="lab-reset">' + icon("refresh") + "重置本关</button>" +
+                '<button type="button" class="btn btn-ghost" id="lab-next">下一关 →</button>' +
+              "</div>" +
+              '<div id="lab-verdict"></div>' +
+            "</div>" +
+          "</div>" +
+          '<div class="sim-note" id="lab-note"></div>' +
+        "</div>" +
+      "</section>" +
+
+      '<section class="lab-block" id="lab-quiz">' +
+        blockHead(cfg.modules[1], '<span class="lab-best" id="lab-quiz-best"></span>') +
+        '<div class="card lab-card" id="lab-quiz-body"></div>' +
+      "</section>" +
+
+      '<section class="lab-block" id="lab-cards">' +
+        blockHead(cfg.modules[2], '<span class="lab-best" id="lab-cards-best"></span>') +
+        '<div class="lab-cards-bar"><div class="lab-chips" id="lab-card-chips"></div>' +
+        '<button type="button" class="btn btn-xs btn-ghost" id="lab-shuffle">' + icon("refresh") + "打乱顺序</button></div>" +
+        '<div class="lab-cards-grid" id="lab-cards-grid"></div>' +
+      "</section>" +
+
+      '<section class="lab-block" id="lab-route">' +
+        blockHead(cfg.modules[3], '<span class="lab-best" id="lab-route-best"></span>') +
+        '<div class="card lab-card">' +
+          '<div class="lab-route-top"><div class="lab-route-bar"><i id="lab-route-fill"></i></div><span id="lab-route-txt"></span></div>' +
+          '<div class="lab-route-list" id="lab-route-list"></div>' +
+          '<div class="lab-route-note">演示小技巧：每一步点“前往视图”当场打开对应页面，讲完回来点“标记完成”。</div>' +
+        "</div>" +
+      "</section>" +
+      '<div class="lab-foot"><span>互动进度只保存在本机浏览器（localStorage），换设备或清缓存不会同步。</span>' +
+      '<button type="button" class="btn btn-xs btn-ghost" id="lab-clear">' + icon("refresh") + "清空本页进度</button></div>";
+
+    const q = (sel) => el.querySelector(sel);
+    const qa = (sel) => Array.prototype.slice.call(el.querySelectorAll(sel));
+
+    // ---------- 总体进度 ----------
+    const paintSummary = () => {
+      const starsGot = tasks.reduce((s, t) => s + (prog.stars[t.id] || 0), 0);
+      const starsMax = tasks.length * 3;
+      const nCards = cfg.cards.items.length;
+      const doneCards = cfg.cards.items.filter((_, i) => prog.cards[i]).length;
+      const nRoute = cfg.route.length;
+      const doneRoute = cfg.route.filter((r) => prog.route[r.tab]).length;
+      const quizTxt = prog.quizBest >= 0 ? prog.quizBest + "/" + cfg.quiz.questions.length : "未挑战";
+      const quizPct = prog.quizBest >= 0 ? prog.quizBest / cfg.quiz.questions.length * 100 : 0;
+      const items = [
+        ["闯关星数", starsGot + "/" + starsMax, starsGot / starsMax * 100],
+        ["快问快答最佳", quizTxt, quizPct],
+        ["闪卡已掌握", doneCards + "/" + nCards, doneCards / nCards * 100],
+        ["演示路线", doneRoute + "/" + nRoute, doneRoute / nRoute * 100]
+      ];
+      q("#lab-sum").innerHTML = items.map((it) =>
+        '<div class="lab-sum-item"><span class="k">' + it[0] + '</span><b>' + it[1] + '</b><i class="bar"><u style="width:' + Math.min(100, it[2]).toFixed(0) + '%"></u></i></div>').join("");
+      q("#lab-game-best").textContent = "已获星 " + starsGot + " / " + starsMax;
+      q("#lab-quiz-best").textContent = prog.quizBest >= 0 ? "最佳 " + prog.quizBest + " / " + cfg.quiz.questions.length : "尚未挑战";
+      q("#lab-cards-best").textContent = "已掌握 " + doneCards + " / " + nCards;
+      q("#lab-route-best").textContent = "已完成 " + doneRoute + " / " + nRoute;
+    };
+
+    // ---------- 模块 01 · 决策闯关 ----------
+    let tIdx = 0, tState = {};
+    const resetTState = () => { sim.sliders.forEach((s) => { tState[s.key] = 0; }); };
+
+    const drawTabs = () => {
+      q("#lab-tabs").innerHTML = tasks.map((t, i) => {
+        const st = prog.stars[t.id] || 0;
+        return '<button type="button" class="lab-tab' + (i === tIdx ? " active" : "") + '" data-ti="' + i + '"><span class="no">' + esc(t.no) + "</span>" + esc(t.name) + '<em class="st">' + (st ? starStr(st, 3) : "未通关") + "</em></button>";
+      }).join("");
+      qa("#lab-tabs .lab-tab").forEach((b) => b.addEventListener("click", () => setTask(Number(b.getAttribute("data-ti")))));
+    };
+
+    const drawTaskHead = () => {
+      const t = tasks[tIdx];
+      q("#lab-task-head").innerHTML = '<div class="lab-scene"><span class="lab-tag">' + esc(t.no) + " · " + esc(t.name) + '</span><p>' + t.scene + "</p>" +
+        '<div class="lab-rules">' + t.rules.map((r) => '<span class="lab-rule' + (r.kind === "goal" ? " goal" : "") + '"><i>' + (r.kind === "goal" ? "目标" : "约束") + "</i>" + r.label + "</span>").join("") + "</div></div>";
+    };
+
+    const drawSliders = () => {
+      q("#lab-sliders").innerHTML = sim.sliders.map((s) =>
+        '<div class="sim-row"><div class="sim-label">' + s.label + "<small>" + s.sub + '</small></div><input type="range" id="lab-sl-' + s.key + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + tState[s.key] + '" aria-label="' + esc(s.label) + '"/><div class="sim-val" id="lab-sl-' + s.key + '-v"></div></div>').join("") +
+        '<div class="sim-actions"><button type="button" class="btn btn-xs" data-preset="base">回到 2025 基准</button></div>';
+      sim.sliders.forEach((s) => {
+        const inp = q("#lab-sl-" + s.key);
+        inp.addEventListener("input", () => {
+          tState[s.key] = Number(inp.value);
+          q("#lab-verdict").innerHTML = "";
+          updateLive();
+        });
+      });
+      qa("#lab-sliders [data-preset]").forEach((b) => b.addEventListener("click", () => { resetTState(); drawSliders(); q("#lab-verdict").innerHTML = ""; updateLive(); }));
+    };
+
+    function updateLive() {
+      const res = sim.model(tState);
+      sim.sliders.forEach((s) => { q("#lab-sl-" + s.key + "-v").innerHTML = esc(fmtSl(s, tState[s.key])); });
+      const t = tasks[tIdx];
+      const rows = t.rules.map((r) => { const ok = !!r.test(res, tState); return { ok: ok, label: r.label, live: r.live(res, tState) }; });
+      const allOk = rows.every((r) => r.ok);
+      q("#lab-live").innerHTML = '<div class="lab-live-head"><span>实时预判（未提交）</span><b class="' + (allOk ? "ok" : "bad") + '">' + (allOk ? "全部达成 · 可以提交" : "还有条件未达成") + "</b></div>" +
+        rows.map((r) => '<div class="lab-live-row ' + (r.ok ? "ok" : "bad") + '"><span class="ic">' + (r.ok ? "✓" : "!") + '</span><span class="lb">' + r.label + "</span><b>" + r.live + "</b></div>").join("");
+      q("#lab-kpis").innerHTML = sim.kpis.map((kf) =>
+        '<div class="sim-res' + (kf.hero ? " hero-res" : "") + '"><div class="rk">' + kf.label + '</div><div class="rv">' + kf.value(res) + (kf.unit ? "<small>" + kf.unit + "</small>" : "") + '</div><div class="rd">' + kf.sub(res) + "</div></div>").join("");
+    }
+
+    function setTask(i) {
+      tIdx = (i + tasks.length) % tasks.length;
+      resetTState();
+      q("#lab-verdict").innerHTML = "";
+      drawTabs();
+      drawTaskHead();
+      drawSliders();
+      q("#lab-note").innerHTML = sim.note;
+      updateLive();
+    }
+
+    q("#lab-submit").addEventListener("click", () => {
+      const t = tasks[tIdx];
+      const res = sim.model(tState);
+      const out = t.evaluate(res, tState);
+      const prev = prog.stars[t.id] || 0;
+      if (out.stars > prev) {
+        prog.stars[t.id] = out.stars;
+        saveProg();
+        paintSummary();
+        drawTabs();
+        toast("已记录：" + t.name + " " + starStr(out.stars, 3));
+      }
+      q("#lab-verdict").innerHTML = '<div class="lab-vcard ' + (out.pass ? "pass" : "fail") + '">' +
+        '<div class="lv-top"><div><span class="lv-k">' + (out.pass ? "决策通过 ✓" : "未达成目标") + "</span><h4>" + out.title + '</h4></div><div class="lv-stars" title="评价">' + starStr(out.stars, 3) + "</div></div>" +
+        '<div class="lv-lines">' + out.lines.map((x) => "<p>" + x + "</p>").join("") + "</div>" +
+        '<div class="lv-foot">' + (out.pass ? "星级取历史最高；换一组杠杆再做一遍，试试用更小的代价达标。" : "调整滑块后再次提交。提示：" + esc(t.hint || "先满足全部约束，再冲目标。")) + "</div></div>";
+    });
+    q("#lab-reset").addEventListener("click", () => { resetTState(); drawSliders(); q("#lab-verdict").innerHTML = ""; updateLive(); toast("已重置本关滑块"); });
+    q("#lab-next").addEventListener("click", () => setTask(tIdx + 1));
+
+    // ---------- 模块 02 · 快问快答 ----------
+    const QZ = cfg.quiz.questions;
+    let qz = { i: 0, score: 0, locked: false, picks: [], done: false };
+    const qzReset = () => { qz = { i: 0, score: 0, locked: false, picks: [], done: false }; drawQuiz(); };
+
+    function drawQuiz() {
+      const box = q("#lab-quiz-body");
+      if (qz.done) {
+        const total = QZ.length, sc = qz.score, rate = sc / total;
+        const level = rate >= 0.875 ? "数据熟手 · 可以直接上场" : (rate >= 0.625 ? "基础扎实 · 再补两张闪卡" : "先回第 03 章翻一遍数据卡");
+        const wrong = QZ.map((x, i) => ({ x: x, i: i, pick: qz.picks[i] })).filter((o) => o.pick !== o.x.a);
+        box.innerHTML = '<div class="lab-quiz-result"><div class="lab-qr-left"><span class="lab-kicker">挑战完成</span><div class="lab-score-big">' + sc + "<small> / " + total + ' 题</small></div><div class="lab-qr-level">' + level + "</div>" +
+          '<div class="lab-qr-btns"><button type="button" class="btn btn-on" id="lab-qz-again">' + icon("refresh") + '再答一次</button><button type="button" class="btn btn-ghost" id="lab-qz-cards">去练追问闪卡 →</button></div></div>' +
+          '<div class="lab-qr-right"><div class="lab-qr-sub">' + (wrong.length ? "错题回顾（" + wrong.length + " 题）" : "全部答对，没有错题。") + "</div>" +
+          (wrong.length ? wrong.map((o) => '<div class="lab-review-item"><p class="rq">' + (o.i + 1) + ". " + o.x.q + '</p><p class="ra"><b>正确答案：' + String.fromCharCode(65 + o.x.a) + ". " + o.x.opts[o.x.a] + "</b>　你的选择：" + (o.pick >= 0 ? String.fromCharCode(65 + o.pick) : "未作答") + '</p><p class="rw">' + o.x.why + "</p></div>").join("") : "") +
+          "</div></div>";
+        q("#lab-qz-again").addEventListener("click", qzReset);
+        q("#lab-qz-cards").addEventListener("click", () => q("#lab-cards").scrollIntoView({ behavior: "smooth", block: "start" }));
+        return;
+      }
+      const x = QZ[qz.i];
+      box.innerHTML = '<div class="lab-qz-top"><span class="lab-qz-prog">第 <b>' + (qz.i + 1) + "</b> / " + QZ.length + ' 题</span><span class="lab-qz-sc">已答对 <b>' + qz.score + "</b> 题</span></div>" +
+        '<div class="lab-qz-bar"><i style="width:' + (qz.i / QZ.length * 100).toFixed(0) + '%"></i></div>' +
+        '<h4 class="lab-q">' + x.q + "</h4>" +
+        '<div class="lab-opts">' + x.opts.map((o, k) => '<button type="button" class="lab-opt" data-k="' + k + '"><i>' + String.fromCharCode(65 + k) + "</i><span>" + o + "</span></button>").join("") + "</div>" +
+        '<div id="lab-why"></div>';
+      qa("#lab-quiz-body .lab-opt").forEach((b) => b.addEventListener("click", () => pickOpt(Number(b.getAttribute("data-k")))));
+    }
+
+    function pickOpt(k) {
+      if (qz.locked) return;
+      qz.locked = true;
+      const x = QZ[qz.i];
+      const ok = k === x.a;
+      if (ok) qz.score++;
+      qz.picks[qz.i] = k;
+      const scEl = q("#lab-quiz-body .lab-qz-sc b");
+      if (scEl) scEl.textContent = qz.score;
+      qa("#lab-quiz-body .lab-opt").forEach((b) => {
+        const bi = Number(b.getAttribute("data-k"));
+        if (bi === x.a) b.classList.add("good");
+        else if (bi === k) b.classList.add("bad");
+        else b.classList.add("dim");
+      });
+      const last = qz.i === QZ.length - 1;
+      q("#lab-why").innerHTML = '<div class="lab-why-in ' + (ok ? "ok" : "bad") + '"><b>' + (ok ? "回答正确 ✓" : "答错了：正确答案是 " + String.fromCharCode(65 + x.a) + " 项") + "</b><p>" + x.why + '</p><button type="button" class="btn btn-on btn-xs" id="lab-qz-next">' + (last ? "查看成绩 →" : "下一题 →") + "</button></div>";
+      q("#lab-qz-next").addEventListener("click", () => {
+        if (last) {
+          qz.done = true;
+          if (qz.score > prog.quizBest) { prog.quizBest = qz.score; saveProg(); }
+          paintSummary();
+          drawQuiz();
+        } else { qz.i++; qz.locked = false; drawQuiz(); }
+      });
+    }
+
+    // ---------- 模块 03 · 追问闪卡 ----------
+    const CARD_ITEMS = cfg.cards.items;
+    let cardOrder = CARD_ITEMS.map((_, i) => i);
+    let cardFilter = "all";
+    const masteredCount = () => CARD_ITEMS.filter((_, i) => prog.cards[i]).length;
+
+    function drawCards() {
+      const done = masteredCount();
+      const counts = { all: CARD_ITEMS.length, todo: CARD_ITEMS.length - done, done: done };
+      const names = { all: "全部", todo: "未掌握", done: "已掌握" };
+      q("#lab-card-chips").innerHTML = ["all", "todo", "done"].map((k) => '<button type="button" class="chip plain lab-chip' + (cardFilter === k ? " on" : "") + '" data-f="' + k + '">' + names[k] + " " + counts[k] + "</button>").join("") +
+        (done === CARD_ITEMS.length && CARD_ITEMS.length ? '<span class="lab-all-done">' + icon("check") + " 全部掌握，可以上场了</span>" : "");
+      qa("#lab-card-chips .lab-chip").forEach((b) => b.addEventListener("click", () => { cardFilter = b.getAttribute("data-f"); drawCards(); }));
+      const list = cardOrder.filter((i) => cardFilter === "all" ? true : (cardFilter === "done" ? !!prog.cards[i] : !prog.cards[i]));
+      q("#lab-cards-grid").innerHTML = list.length ? list.map((i) => {
+        const c = CARD_ITEMS[i], isDone = !!prog.cards[i];
+        return '<article class="lab-flash' + (isDone ? " done" : "") + '" data-idx="' + i + '">' +
+          '<button type="button" class="lab-flash-head" aria-expanded="false"><span class="lab-flash-tag">' + esc(c.tag || "追问") + '</span><span class="lab-flash-q">' + c.q + '</span><span class="lab-flash-state">' + (isDone ? "✓ 已掌握" : "点击看答法") + "</span></button>" +
+          '<div class="lab-flash-body"><div class="lab-flash-a">' + c.a + "</div>" + (c.tip ? '<div class="lab-flash-tip"><b>口径提醒</b>' + c.tip + "</div>" : "") +
+          '<div class="lab-flash-btns"><button type="button" class="btn btn-xs btn-on" data-mark="1" data-idx="' + i + '">' + icon("check") + ' 会了</button><button type="button" class="btn btn-xs" data-mark="0" data-idx="' + i + '">再练</button></div></div></article>';
+      }).join("") : '<div class="card lab-empty">这个筛选下没有卡片了，切回“全部”继续。</div>';
+      qa("#lab-cards-grid .lab-flash-head").forEach((b) => b.addEventListener("click", () => {
+        const art = b.parentElement;
+        const open = art.classList.toggle("open");
+        b.setAttribute("aria-expanded", open ? "true" : "false");
+      }));
+      qa("#lab-cards-grid [data-mark]").forEach((b) => b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const i = Number(b.getAttribute("data-idx"));
+        const v = b.getAttribute("data-mark") === "1";
+        if (v) prog.cards[i] = 1; else delete prog.cards[i];
+        saveProg();
+        paintSummary();
+        drawCards();
+        toast(v ? "已标记：会了" : "已放回：再练");
+      }));
+    }
+    q("#lab-shuffle").addEventListener("click", () => {
+      for (let i = cardOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = cardOrder[i]; cardOrder[i] = cardOrder[j]; cardOrder[j] = tmp; }
+      drawCards();
+      toast("已打乱闪卡顺序");
+    });
+
+    // ---------- 模块 04 · 演示路线 ----------
+    function drawRoute() {
+      const n = cfg.route.length, done = cfg.route.filter((r) => prog.route[r.tab]).length;
+      q("#lab-route-fill").style.width = (n ? done / n * 100 : 0).toFixed(0) + "%";
+      q("#lab-route-txt").textContent = "已完成 " + done + " / " + n;
+      q("#lab-route-list").innerHTML = cfg.route.map((r, i) => {
+        const on = !!prog.route[r.tab];
+        return '<div class="lab-route-item' + (on ? " done" : "") + '"><span class="lab-route-no">' + (on ? "✓" : (i + 1)) + '</span><div class="lab-route-main"><div class="lab-route-name">' + esc(r.name) + " <em>" + esc(r.view || "") + "</em></div><p>" + r.what + '</p><p class="lab-route-say">讲这一页：' + r.say + '</p></div><div class="lab-route-act"><button type="button" class="btn btn-xs btn-on" data-go="' + r.tab + '">前往视图 →</button><button type="button" class="btn btn-xs' + (on ? " btn-on" : "") + '" data-rd="' + r.tab + '">' + (on ? "✓ 已完成" : "标记完成") + "</button></div></div>";
+      }).join("");
+      qa("#lab-route-list [data-go]").forEach((b) => b.addEventListener("click", () => { activate(b.getAttribute("data-go")); }));
+      qa("#lab-route-list [data-rd]").forEach((b) => b.addEventListener("click", () => {
+        const k = b.getAttribute("data-rd");
+        if (prog.route[k]) delete prog.route[k]; else prog.route[k] = 1;
+        saveProg();
+        paintSummary();
+        drawRoute();
+      }));
+    }
+
+    // ---------- 跳转 / 清空 ----------
+    qa(".lab-jump [data-jump]").forEach((b) => b.addEventListener("click", () => {
+      const target = q("#" + b.getAttribute("data-jump"));
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    q("#lab-clear").addEventListener("click", () => {
+      prog = { stars: {}, quizBest: -1, cards: {}, route: {} };
+      saveProg();
+      setTask(0);
+      qzReset();
+      drawCards();
+      drawRoute();
+      paintSummary();
+      toast("已清空本页互动进度");
+    });
+
+    paintSummary();
+    setTask(0);
+    drawQuiz();
+    drawCards();
+    drawRoute();
+  };
+
   const D = {
     get state() { return state; },
     get config() { return config; },
     pal, isDark, esc, num, f0, f1, f2, pct, signed, deltaCls, fmtCell, icon, objs, one,
     tooltip, legend, grid, catAxis, valAxis, draw, gradient, hGradient, spark,
     waterfallOption, donutOption, kpi, strip, insight, chartCard, sectionHead,
-    renderTable, downloadCSV, copyText, toast, go: (id) => activate(id), toggleTheme
+    renderTable, downloadCSV, copyText, toast, go: (id) => activate(id), toggleTheme, lab: renderLab
   };
   window.Dash = D;
 
