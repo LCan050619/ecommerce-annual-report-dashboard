@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电商运营年报数据看板 · 三只松鼠 2025 年报</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">运</div>
+        <div>
+          <h1>电商运营年报数据看板</h1>
+          <p class="sub">三只松鼠（300783）2025 年年度报告 · 公开数据母体 · 电商运营分析样例</p>
+        </div>
+      </div>
+      <div class="top-pills">
+        <span class="pill">年报披露 2026-04-29</span>
+        <span class="pill pill-ghost">金额单位：亿元</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="tabs-inner" id="tabs">
+      <button class="tab-btn active" data-tab="overview">运营总览</button>
+      <button class="tab-btn" data-tab="channel">渠道与平台</button>
+      <button class="tab-btn" data-tab="product">商品与品牌</button>
+      <button class="tab-btn" data-tab="quality">成本费用与利润质量</button>
+      <button class="tab-btn" data-tab="sql">SQL 题库与数据溯源</button>
+      <span class="tab-note">数据母体：三只松鼠《2025 年年度报告》</span>
+    </div>
+  </nav>
+
+  <main class="page">
+    <!-- 01 运营总览 -->
+    <section class="panel active" id="panel-overview">
+      <div class="kpi-grid" id="kpi-overview"></div>
+      <div class="chart-grid">
+        <div class="card span7">
+          <div class="card-head"><h3>三年营收与利润趋势</h3><span class="card-sub">2023–2025 · 营收（柱）与归母/扣非净利润（线）</span></div>
+          <div class="chart" id="chart-trend"></div>
+        </div>
+        <div class="card span5">
+          <div class="card-head"><h3>2025 分季度营收与利润节奏</h3><span class="card-sub">季度营收（柱）与归母/扣非净利润（线）</span></div>
+          <div class="chart" id="chart-quarter"></div>
+        </div>
+      </div>
+      <div class="insight-grid" id="insight-overview"></div>
+    </section>
+
+    <!-- 02 渠道与平台 -->
+    <section class="panel" id="panel-channel">
+      <div class="stat-strip" id="strip-channel"></div>
+      <div class="chart-grid">
+        <div class="card span5">
+          <div class="card-head"><h3>渠道收入结构（2025）</h3><span class="card-sub">平台电商 + 其他线上 + 线下销售 · 占总营收比</span></div>
+          <div class="chart" id="chart-channel-mix"></div>
+        </div>
+        <div class="card span7">
+          <div class="card-head"><h3>线上 vs 线下：收入与毛利率</h3><span class="card-sub">2025/2024 收入（柱，亿元）与 2025 毛利率（线，%）</span></div>
+          <div class="chart" id="chart-channel-margin"></div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="card span7">
+          <div class="card-head"><h3>前五大客户集中度</h3><span class="card-sub">前五名合计 62.18 亿元，占年度销售总额 54.02%</span></div>
+          <div class="chart" id="chart-customer"></div>
+        </div>
+        <div class="card span5">
+          <div class="card-head"><h3>分区域经销商数量变动</h3><span class="card-sub">期初 1,871 家 → 期末 1,691 家，净减 180 家</span></div>
+          <div class="chart" id="chart-distributor"></div>
+        </div>
+      </div>
+      <div class="card store-card">
+        <div class="card-head"><h3>线下门店与分销业务（2025 年末）</h3><span class="card-sub">门店 366 家 · 门店收入 3.49 亿元 · 分销业务 25.28 亿元</span></div>
+        <div class="store-grid" id="store-grid"></div>
+      </div>
+      <div class="insight-grid" id="insight-channel"></div>
+    </section>
+
+    <!-- 03 商品与品牌 -->
+    <section class="panel" id="panel-product">
+      <div class="chart-grid">
+        <div class="card span7">
+          <div class="card-head"><h3>分品类收入与毛利率（2025）</h3><span class="card-sub">收入（柱，亿元）与毛利率（线，%）· 果干/其它未单独披露成本</span></div>
+          <div class="chart" id="chart-product"></div>
+        </div>
+        <div class="card span5">
+          <div class="card-head"><h3>品牌收入结构（2025）</h3><span class="card-sub">主品牌 / 小鹿蓝蓝 / 其它</span></div>
+          <div class="chart" id="chart-brand"></div>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="card span7">
+          <div class="card-head"><h3>分品类收入同比（2025 vs 2024）</h3><span class="card-sub">烘焙、肉制品、其它正增长；坚果、综合、果干下滑</span></div>
+          <div class="chart" id="chart-product-yoy"></div>
+        </div>
+        <div class="card span5">
+          <div class="card-head"><h3>可比口径毛利率排序（2025）</h3><span class="card-sub">年报披露成本的 4 个品类 · 单位：%</span></div>
+          <div class="chart" id="chart-product-margin"></div>
+        </div>
+      </div>
+      <div class="insight-grid" id="insight-product"></div>
+    </section>
+
+    <!-- 04 成本费用与利润质量 -->
+    <section class="panel" id="panel-quality">
+      <div class="kpi-grid kpi-grid-4" id="kpi-quality"></div>
+      <div class="chart-grid">
+        <div class="card span6">
+          <div class="card-head"><h3>期间费用率对比（2025 vs 2024）</h3><span class="card-sub">费用 / 营业收入 · 单位：%</span></div>
+          <div class="chart" id="chart-expense"></div>
+        </div>
+        <div class="card span6">
+          <div class="card-head"><h3>利润质量：归母 / 扣非 / 政府补助</h3><span class="card-sub">金额（柱，亿元）与扣非占归母比例（线，%）</span></div>
+          <div class="chart" id="chart-quality"></div>
+        </div>
+      </div>
+      <div class="stat-strip" id="strip-inventory"></div>
+      <div class="insight-grid" id="insight-quality"></div>
+    </section>
+
+    <!-- 05 SQL 题库与数据溯源 -->
+    <section class="panel" id="panel-sql">
+      <div class="card">
+        <div class="card-head"><h3>数据溯源台账</h3><span class="card-sub">每一组数据均可回溯到年报章节与页码；年报全文 PDF 检索整理于 2026-12-27</span></div>
+        <div class="table-wrap" id="source-table"></div>
+      </div>
+      <div class="sql-intro">
+        <h2>业务 SQL 题库（14 题）</h2>
+        <p>页面所有数字均由下列 SQL 在本地 SQLite 中实时查询得到；每题包含业务问题、SQL 与真实查询结果，可作为电商运营 / 数据分析岗的 SQL 面试自测与项目答辩材料。</p>
+      </div>
+      <div class="sql-list" id="sql-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>数据来源：</strong>三只松鼠股份有限公司《2025 年年度报告》（2026-04-29 披露，深圳证券交易所 / 巨潮资讯网公开文件，检索整理日期 2026-12-27）。</p>
+    <p id="meta-statement"></p>
+    <p class="foot-meta">技术栈：Python 3 标准库 HTTP 服务 + SQLite + Apache ECharts 5.5.1（本地资源）· 15 条 SQL · 16 项勾稽校验 · 数据仅用于学习型作品演示</p>
+  </footer>
+
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

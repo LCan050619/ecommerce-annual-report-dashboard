@@ -1,0 +1,6 @@
+# 运行时零第三方依赖：仅使用 Python 3.8+ 标准库
+#   http.server / sqlite3 / csv / json / re / unittest / webbrowser
+# 因此无需 pip install，直接双击根目录“一键运行.bat”即可。
+#
+# 仅当需要重新生成《说明文档/用户手册.docx》时才用到（非运行依赖）：
+#   python-docx>=1.1.0

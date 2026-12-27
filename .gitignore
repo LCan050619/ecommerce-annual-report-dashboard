@@ -1,0 +1,14 @@
+# 运行期数据库（由 etl.py 自动生成，可复现）
+代码文件/data/ecommerce_ops.db
+代码文件/data/*.db-journal
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE 与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
