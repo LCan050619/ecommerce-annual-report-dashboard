@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="电商运营年报数据分析看板：以三只松鼠（300783）2025 年年度报告为公开数据母体，SQLite 实时计算，覆盖高管摘要、杜邦分解、费用桥、渠道/品类/门店效率、现金流质量与 SQL 题库。">
+  <title>电商运营年报数据分析看板 · 三只松鼠 2025 年报</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body class="theme-ecom">
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="侧边导航">
+      <div class="side-inner">
+        <div class="brand">
+          <div class="brand-mark" id="brand-mark">鼠</div>
+          <div class="brand-text">
+            <div class="brand-title" id="brand-title"></div>
+            <div class="brand-sub" id="brand-sub"></div>
+          </div>
+        </div>
+        <div class="side-period" id="side-period">正在装载数据母体…</div>
+        <nav id="side-nav"></nav>
+        <div class="side-stats" id="side-stats"></div>
+        <div class="side-foot" id="side-foot"></div>
+      </div>
+    </aside>
+    <div class="side-mask" id="side-mask"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="btn-menu" aria-label="打开导航">
+            <svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+          </button>
+          <span class="crumb-root">三只松鼠 · 300783</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current" id="crumb-current">加载中</span>
+          <span class="data-pill">数据母体 · 2025 年报</span>
+        </div>
+        <div class="top-actions" id="top-actions"></div>
+      </header>
+
+      <main class="page" id="app-main"></main>
+
+      <footer class="footer">
+        <p><strong>数据来源：</strong>三只松鼠股份有限公司（三只松鼠，300783）《2025 年年度报告》（2026-04-29 披露，深圳证券交易所 / 巨潮资讯网公开文件，检索整理日期 2026-12-27）；分季度、渠道、品类、经销商、门店与供应商数据均取自年报公开披露表格。</p>
+        <p id="meta-statement"></p>
+        <p class="foot-meta" id="foot-meta"></p>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("error", function (e) {
+      var el = document.getElementById("crumb-current");
+      if (el) el.textContent = "脚本错误：" + e.message + "（" + String(e.filename || "").split("/").pop() + ":" + e.lineno + "）";
+    });
+  </script>
+  <script src="static/vendor/echarts.min.js"></script>
+  <script src="static/core.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>

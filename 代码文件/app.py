@@ -12,6 +12,7 @@
     GET /api/query?id=xxx     执行单条 SQL
 """
 import argparse
+import datetime
 import json
 import mimetypes
 import os
@@ -83,6 +84,58 @@ def run_query(conn, sql):
     return cols, rows
 
 
+def table_stats(conn):
+    """返回数据库各表行数与对应 CSV 文件名，用于数据工作台展示。"""
+    out = []
+    names = [r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall()]
+    for name in names:
+        cnt = conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+        out.append({"table": name, "rows": cnt, "source": name + ".csv"})
+    return out
+
+
+def build_site_data(db_path=None, queries=None, meta=None):
+    """生成站点数据包：元信息 + 全部 SQL 结果 + 勾稽校验 + 数据表清单（本地服务与静态导出共用）。"""
+    db_path = db_path or DB_PATH
+    queries = queries if queries is not None else load_queries()
+    meta = dict(meta or META)
+    conn = sqlite3.connect(db_path)
+    try:
+        result = []
+        for q in queries:
+            cols, rows = run_query(conn, q["sql"])
+            item = dict(q)
+            item["columns"] = cols
+            item["rows"] = rows
+            result.append(item)
+        checks = etl.reconcile(conn)
+        tables = table_stats(conn)
+    finally:
+        conn.close()
+    passed = sum(1 for _, ok, _ in checks if ok)
+    generated = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    meta["stats"] = {
+        "sql_total": len(result),
+        "sql_business": len([q for q in result if q["id"] != "source_ledger"]),
+        "reconcile_total": len(checks),
+        "reconcile_passed": passed,
+        "tables": len(tables),
+        "raw_rows": sum(t["rows"] for t in tables if t["table"] != "sources"),
+        "generated_at": generated,
+    }
+    return {
+        "meta": meta,
+        "queries": result,
+        "reconcile": {
+            "total": len(checks), "passed": passed,
+            "checks": [{"name": n, "ok": bool(ok), "detail": d} for n, ok, d in checks],
+        },
+        "tables": tables,
+        "generated_at": generated,
+    }
+
+
 def ensure_db():
     raw_dir = etl.RAW_DIR
     newest_raw = max(os.path.getmtime(os.path.join(raw_dir, f)) for f in os.listdir(raw_dir) if f.endswith(".csv"))
@@ -132,6 +185,12 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 self._json({"error": "query not found", "id": qid}, 404)
                 return
+            if path in ("/data/site_data.json", "/api/site_data"):
+                self._json(self._site_data())
+                return
+            if path == "/api/reconcile":
+                self._json(self._site_data()["reconcile"])
+                return
             if path.startswith("/static/"):
                 rel = path[len("/static/"):]
                 target = os.path.normpath(os.path.join(STATIC_DIR, rel))
@@ -171,6 +230,11 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
         self.cache["queries"] = result
         return result
+
+    def _site_data(self):
+        if "site" not in self.cache:
+            self.cache["site"] = build_site_data(DB_PATH, self.queries, META)
+        return self.cache["site"]
 
 
 def pick_port(host, start):
